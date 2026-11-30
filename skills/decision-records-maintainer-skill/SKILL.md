@@ -1,120 +1,79 @@
 ---
 name: decision-records-maintainer-skill
-description: Maintain the decision-records repository itself — add or edit worked examples, keep the examples index and cross-references consistent, follow the repo's index.md/README.md symlink and header conventions, and audit for known content gaps. Use when changing this repo's own docs or structure (not when using the repo's templates to write someone else's decision record — see decision-records-skill for that).
+description: Maintain the decision-records repository itself - add or edit worked examples in locales/en-us, translate a locale, regenerate the root index and English variants, change the SvelteKit website, run the locale audit and site checks, commit/push/publish the site subtree, or review a contributor PR. Use when changing this repo's own docs, structure, or site (not when using the repo's templates to write someone else's decision record - see decision-records-skill for that).
 ---
 
 # Decision-records maintainer skill
 
-For work on the `decision-records` repo itself: its structure, cross-links, and
-conventions. If the task is instead "help me write a decision record," use
-`decision-records-skill` — it applies this repo's templates to a real decision
-rather than maintaining the repo.
+For work on the `decision-records` repo itself. It is spec-driven: a guide,
+tutorial, template, checklists, help, and worked examples (English source in
+`locales/en-us`), translated into many locales, plus a SvelteKit website and
+two skills. If the task is "help me write a decision record", use
+`decision-records-skill` instead.
 
-## Repo map
+## Read first
 
-Content lives under `locales/en-us/` (the English source of truth; see
-`spec/locales.md`). Paths in the table are relative to it, except `spec/`,
-`skills/`, and `decision-records.github.io/`, which are top-level.
+1. `AGENTS.md` (root) - map, rules, pre-commit list. Canonical guidance; there is no `CLAUDE.md`.
+2. `spec/README.md` (also `spec/index.md`) is the single source of truth: `repository.md` (layout, counts, delivery, verification), `content.md`, `locales.md`, `website.md`, `agents.md`, `decision-record.md` (condensed DR spec), `locale-specific-search-picker/`. If anything disagrees with the spec, fix it to match (or change the spec first).
+3. `AGENTS/*.md` task guides (see `AGENTS/README.md`): `translate-locale`, `add-example`, `update-website`, `publish`, `review`.
+4. `decision-records.github.io/AGENTS.md` - website rules. `CONTRIBUTING.md` - contributor view.
 
-| Directory | Content |
-|---|---|
-| `guide/` | Leadership-oriented explainer: what/why/anatomy/lifecycle/governance/pitfalls |
-| `template/` | The copy-paste template (currently: one comprehensive template only — see "Known gap" below) |
-| `tutorial/` | Hands-on walkthrough, non-technical running example |
-| `examples/` | Worked, filled-in records across business functions, one per subfolder |
-| `checklist/` | Repeatable checklists for each stage of the practice |
-| `help/` | FAQ, troubleshooting table, glossary |
-| `../../spec/` | The specification of this repository (layout, content, locales, website, agents); `spec/decision-record.md` is the condensed decision record specification |
-| `../../AGENTS.md`, `../../AGENTS/` | Agent rules and task guides |
-| `../../decision-records.github.io/` | SvelteKit 3 website; see its `AGENTS.md` |
-| `topics/` | Placeholder subfolders for related concepts (REMAP, DRL, IBIS, QOC, IBM e-Business RAF) — currently empty; the root README's "See also" list points at these names but they have no content yet |
+Counts (sections, pages, examples, locales) live in the spec and `static/llms.json`; verify with `ls` rather than trusting prose.
 
-## File and symlink convention
+## Layout
 
-Every section directory holds its real content in `index.md`, with `README.md`
-as a **symlink to `index.md`** (so GitHub renders the same content whether
-someone opens the folder or the README). Same pattern one level deeper for each
-`examples/<slug>/`. When adding a new directory or example:
+```
+README.md                      English overview; locales/en-us/index.md is generated from it
+spec/  AGENTS/  AGENTS.md      specification, task guides, agent rules
+locales/en-us/                 source of truth: guide/ template/ tutorial/ examples/<slug>/ checklist/ help/
+locales/en-001 en-gb en-gb-oxendict cy-001   GENERATED English variants - never hand-edit
+locales/<code>/                translations; directory names translated too
+scripts/audit-locales.py  build-root-index.py  build-english-variants.py
+skills/                        decision-records-skill, decision-records-maintainer-skill
+decision-records.github.io/    SvelteKit site, published by git subtree
+```
+
+## Rules
+
+- Edit English in `locales/en-us` first, then translate; never the reverse. Translate locales one at a time (no parallel subagents).
+- Every content directory has `index.md` plus `README.md` as a **symlink** (`ln -s index.md README.md`); edit `index.md` only.
+- `locales/en-us/index.md` is generated: edit root `README.md`, then run `python3 scripts/build-root-index.py`, then `python3 scripts/build-english-variants.py`.
+- Never hand-edit `.locale-peer-id` (new pages: `openssl rand -hex 16 > .locale-peer-id` once, in en-us), `decision-records.github.io/src/content/`, `src/lib/locale-*.json`, `static/llms.*`, sitemaps - regenerate with `pnpm run content`.
+- Keep product names, code, URLs untranslated. Keep `AGENTS.md` under 40,000 bytes.
+- When counts change, update spec, regenerated llms files, and both skills together.
+
+## Adding an example (`AGENTS/add-example.md`)
+
+1. `locales/en-us/examples/<slug>/index.md`: title in present tense; bullets Status (`request for comments`), Date, Decision-maker(s), Owner; a `Summary:` saying it is a work in progress; then the nine comprehensive-template sections (Issue, Assumptions, Constraints, Options considered, Argument, Decision = "Not yet decided" plus how to decide, Implications, Related decisions, Related notes with "Learn more"). No staff counts, currencies, prices; only verified links.
+2. `ln -s index.md README.md`, fresh `.locale-peer-id`.
+3. Add a list item in `locales/en-us/examples/index.md` (and the root `README.md` list if notable); update counts in `spec/index.md`, `spec/repository.md`, `spec/content.md`, `AGENTS.md`; add unusual terms to `cSpell.words` in `.vscode/settings.json`.
+4. `python3 scripts/build-root-index.py && python3 scripts/build-english-variants.py && python3 scripts/audit-locales.py`, then `pnpm run content` in the site.
+
+## Root README header
+
+`README.md` opens with an HTML comment block (`browser`, `tracker`, `version`, `updated`, `contact`, `options`). On a material edit bump `version` (semver) and set `updated` to the current UTC ISO-8601 time; leave the rest alone.
+
+## Checks (CI runs these on every push and PR: `.github/workflows/ci.yml`)
 
 ```sh
-ln -s index.md README.md
+python3 scripts/audit-locales.py          # must exit 0
+cd decision-records.github.io
+pnpm install
+pnpm run content                          # must leave no uncommitted changes
+pnpm test && pnpm run check
+pnpm run build && pnpm run verify && pnpm run a11y
 ```
 
-Do not create `README.md` as a separate real file in these subdirectories — that
-would fork the content from what `index.md` says.
+## Commit, push, publish (`AGENTS/publish.md`, `spec/repository.md`)
 
-## Adding a new example
+- SSH-signed commits, present-tense imperative titles, trailer `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>`; stage specific paths only.
+- `origin` fetches from GitHub and pushes to GitHub, GitLab, and Codeberg; `git push origin main` updates all three.
+- If the site directory changed, publish the subtree (`spec/website.md`): `git subtree push --prefix=decision-records.github.io site-origin main`, where `site-origin` is `git@github.com:decision-records/decision-records.github.io.git`.
+- Never force-push or rewrite history unasked; "hold off" overrides auto-delivery. Do not claim the site redeployed unless checked.
 
-Examples are starting points for teams considering a kind of decision, not
-finished records.
+## Pitfalls
 
-1. Create `examples/<domain-slug>/index.md` following the shape every existing
-   example uses:
-   - `# Title` (present-tense, active)
-   - Bulleted `Status` (`request for comments`) / `Date` / `Decision-maker(s)` /
-     `Owner`, then a `Summary:` line saying it is a work in progress
-   - The nine comprehensive-template sections in order: `## Issue`,
-     `## Assumptions`, `## Constraints`, `## Options considered` (value,
-     costs, timeline, capabilities, evidence to gather), `## Argument` (the
-     debates, and how the team could evaluate costs and trade-offs),
-     `## Decision` ("Not yet decided" plus a suggested way to decide),
-     `## Implications`, `## Related decisions`, `## Related notes` (open items
-     and a "Learn more" list)
-   - No staff counts, currencies, or prices; describe how to estimate instead
-   - Only links you have verified: Wikipedia titles, ISO pages, YouTube videos
-2. Symlink `examples/<domain-slug>/README.md -> index.md`.
-3. Add a list item to `examples/index.md`: link text and domain.
-4. If the example introduces uncommon proper nouns or terms, add them to
-   `cSpell.words` in `.vscode/settings.json` so the editor spell-checker stays
-   quiet (existing list: Akerman, commentable, evalation, Nygard, Nygard's,
-   Sluiter, stackoverflow, thinkrelevance, thoughtworks, utdallas).
-
-## Root README.md header
-
-`README.md` opens with an HTML comment metadata block:
-
-```html
-<!--
-* browser: decision-record
-* tracker: fc94c9c34370b9b2f36270aac1deca20
-* version: 3.0.0
-* updated: 2026-08-19T17:28:37Z
-* contact: Joel Parker Henderson (http://joelparkerhenderson.com)
-* options: commentable
--->
-```
-
-When making a material edit to `README.md`, bump `version` (semver) and set
-`updated` to the current UTC timestamp in the same ISO 8601 form. Leave
-`browser`, `tracker`, and `contact` alone unless told otherwise.
-
-## Known cross-reference gap — check before closing related work
-
-`guide/index.md`, `tutorial/index.md`, `checklist/index.md`, and `examples/index.md`
-all link to `template/index.md#lightweight-template` and
-`template/index.md#choosing-which-template-to-use`, but `template/index.md`
-currently defines neither heading — it holds only the comprehensive template.
-If you're touching any of those four files, or `template/index.md` itself,
-either:
-
-- add a `## Lightweight template` section and a `## Choosing which template to
-  use` section to `template/index.md`, matching the six-field structure the
-  other docs already describe (see `decision-records-skill`'s Step 1 for that
-  shape), or
-- update the four referencing links so they don't point at anchors that don't
-  exist.
-
-Don't assume this has already been fixed — re-check with
-`grep -rn 'template/index.md#' .` from the repo root.
-
-## Other conventions
-
-- `CONTRIBUTING.md` and `CITATION.cff` both list `joel@joelparkerhenderson.com`
-  as the contact — keep any new contact info consistent with these rather than
-  introducing a third address.
-- `origin` pushes to three mirrors (GitHub, Codeberg, GitLab) but only fetches
-  from GitHub — a plain `git push` updates all three; don't assume a GitHub-only
-  remote.
-- Prefer extending an existing directory's `index.md` over adding new
-  top-level directories; the top-level README's contents list and nav have to
-  stay in sync with whatever directories exist.
+- Older versions of this skill listed a "known gap" (missing `#lightweight-template` and `#choosing-which-template-to-use` anchors) and empty `topics/` placeholders. Both are stale: `template/index.md` now defines both headings and there is no `topics/` directory. Re-check with `grep -rn 'template/index.md#' locales/en-us`.
+- The working tree is shared with other sessions and often has uncommitted site-content changes (for example deletions under `decision-records.github.io/src/content/`); inspect `git status` before staging.
+- Hand-editing an English variant locale or the generated `en-us/index.md` is overwritten on the next build.
+- Contact info in `CONTRIBUTING.md` and `CITATION.cff` should stay consistent; do not add a third address.

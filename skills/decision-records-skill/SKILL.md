@@ -1,6 +1,6 @@
 ---
 name: decision-records-skill
-description: Draft, review, and manage decision records (DRs) — short documents that capture one significant choice, its context, the options considered, the decision, and its consequences. Use when someone wants to write a decision record or ADR, decide whether a choice is significant enough to warrant one, pick between a lightweight and a comprehensive template, walk through drafting one step by step, find a worked example close to their own domain, or check a draft before publishing it for comment.
+description: Draft, review, and manage decision records (DRs) — short documents that capture one significant choice, its context, the options considered, the decision, and its consequences. Use when someone wants to write a decision record or ADR, decide whether a choice is significant enough to warrant one, pick between a lightweight and a comprehensive template, walk through drafting one step by step, find a worked example close to their own domain, or check a draft before publishing it for comment. Not for changing the decision-records repository itself (use decision-records-maintainer-skill).
 ---
 
 # Decision records skill
@@ -41,7 +41,7 @@ Default to **lightweight** — six fields, one page:
 5. **Decision** — the choice in plain active voice: "We will do X."
 6. **Consequences** — what changes as a result, not a rehash of the options debate.
 
-Move to **comprehensive** — the full template at `../../locales/en-us/template/index.md` — only
+Move to **comprehensive** — the full template at `../../locales/en-us/template/index.md` (it also holds the lightweight template and a "Choosing which template to use" section) — only
 for high-stakes, multi-stakeholder decisions. It adds Assumptions, Constraints,
 optional Cost/SWOT/PEST analysis, per-person Opinions, a separate Argument
 section, and Related decisions/requirements/artifacts/principles/notes.
@@ -96,3 +96,11 @@ Full pre-publish and review checklists: `../../locales/en-us/checklist/index.md`
 - `../../locales/en-us/checklist/index.md` — checklists for every stage, and for running the
   practice across an organization.
 - `../../locales/en-us/help/index.md` — FAQ, troubleshooting table, and glossary.
+
+## Troubleshooting
+
+- *Paths do not resolve.* They assume the skill sits at `skills/decision-records-skill/` inside a checkout. If the skill was copied elsewhere, use the website instead: <https://decision-records.github.io/> (same guide, tutorial, template, examples, checklists, help; many languages).
+- *Another language.* Each `locales/<code>/` mirrors `locales/en-us/` with translated directory names; browse that locale's `index.md`.
+- *The user wants software-only ADRs.* Same method; see `locales/en-us/examples/software-architecture-database-choice/` and the sibling project <https://github.com/architecture-decision-record/architecture-decision-record>.
+- *Draft is long.* Probably several decisions; split them, one record each.
+- *Examples show no decision.* By design: every example is a `request for comments` starting point with "Not yet decided"; replace its context with the user's own.
